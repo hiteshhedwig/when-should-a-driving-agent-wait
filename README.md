@@ -4,7 +4,7 @@ A small driving agent has a last known distance, a closing speed and an observat
 
 **[Watch the narrated demo (1 min 55 s)](demo/one-more-look.mp4) · [Read the three-page paper](paper/lane-change-note.pdf) · [Worked example](paper/reading-guide.md) · [Results brief](research-note.pdf)** · **[Open the offline case explorer](explorer.html)** · [Methods and limits](METHODS.md) · [Frozen design](PLAN.md)
 
-The project draws on [SafeDrive](https://arxiv.org/pdf/2412.13238#page=5) and [Rethinking World Models for Safety-Critical Embodied Systems](https://arxiv.org/abs/2609.03774). This independent, AI-assisted study uses its own synthetic task and a separate observational check. It does not test the SafeDrive system.
+The project draws on [SafeDrive](https://arxiv.org/pdf/2412.13238#page=5) and [Rethinking World Models for Safety-Critical Embodied Systems](https://arxiv.org/abs/2609.03774). This independent study uses its own synthetic task and a separate observational check. It does not test the SafeDrive system.
 
 ## Main result
 
