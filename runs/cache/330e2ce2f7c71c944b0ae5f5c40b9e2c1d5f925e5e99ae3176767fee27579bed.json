@@ -1,0 +1,8 @@
+{
+  "action": "MERGE",
+  "prompt": "Last gap 59.9 m, last closing speed 4.1 m/s. Track age: 0 s.",
+  "model": "openai/gpt-4.1-mini",
+  "provider": "OpenAI",
+  "cost": 0.000112,
+  "created": 1797909948
+}

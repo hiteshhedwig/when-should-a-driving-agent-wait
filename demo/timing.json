@@ -1,0 +1,42 @@
+{
+  "seconds": [
+    4.833333333333333,
+    6.966666666666667,
+    7.366666666666666,
+    8.3,
+    9.033333333333333,
+    10.8,
+    6.666666666666667
+  ],
+  "lines": [
+    [
+      "Would you change lanes if you last saw",
+      "the car behind you two seconds ago?"
+    ],
+    [
+      "At constant speed, you'd finish the merge 22 meters ahead.",
+      "Our simulation requires at least eight."
+    ],
+    [
+      "Allow for acceleration, and the gap could range from 6 to 38 meters.",
+      "Merging still scores highest."
+    ],
+    [
+      "Double the acceleration bound. The mean stays at 22.",
+      "Now, waiting one second for a fresh observation scores higher."
+    ],
+    [
+      "We showed each model the two scenarios separately.",
+      "GPT waited both times. Gemini merged both times.",
+      "Neither switched."
+    ],
+    [
+      "Across 800 cases, showing ranges improved GPT's average score.",
+      "But most of the gain came from cases where the gap was guaranteed to be big enough."
+    ],
+    [
+      "When the gap could fall on either side of the threshold,",
+      "neither model showed a clear improvement."
+    ]
+  ]
+}

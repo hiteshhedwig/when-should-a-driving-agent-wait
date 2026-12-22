@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>When should a driving agent wait?</title>
+<style>
+:root{--ink:#142e3b;--muted:#526875;--rule:#cfdbdd;--paper:#f6f8f7;--card:#fff;--accent:#006c60;--tint:#e1f3ee;--orange:#99431d;--amber:#f8e5d9;--shadow:#20363e10}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Lato','Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:0 auto;padding:26px clamp(14px,3vw,40px)}
+header,footer,.between,.score{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--rule);padding-bottom:14px}
+.brand,.kicker{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.brand:before{content:"";display:inline-block;width:20px;height:10px;margin-right:9px;border-top:3px solid var(--accent);border-bottom:3px solid var(--accent);transform:skew(-26deg)}
+h1{font:normal clamp(30px,4vw,48px)/1.11 Georgia,serif;letter-spacing:-.035em;margin:24px 0 8px}
+h2{font-size:21px;letter-spacing:-.02em;margin:0 0 8px;line-height:1.25}
+p{margin:0 0 12px}
+.small,small,footer{font-size:14px;color:var(--muted)}
+.lead{max-width:800px;color:var(--muted);margin-bottom:22px}
+.controls{display:grid;grid-template-columns:1.12fr 1.4fr 1.8fr;gap:18px;align-items:end;padding:18px;background:var(--ink);color:#fff;border-radius:12px}
+label,.label{display:block;font-weight:bold;font-size:13px;margin:0 0 6px}
+button,input,select{font:inherit;min-width:0;padding:8px 12px;border:1px solid var(--rule);color:var(--ink);background:var(--card);border-radius:7px;min-height:44px}
+button,select{cursor:pointer}
+input{width:100%;text-align:center}
+select{width:100%}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f3ab44;outline-offset:2px}
+button:hover{background:var(--tint)}
+button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+.controls button[aria-pressed=true]{background:#b5eddd;color:#12473c;border-color:#b5eddd;font-weight:bold}
+.group{display:flex;gap:4px}
+.group>*{flex:1;padding-left:7px;padding-right:7px;white-space:nowrap}
+.group input{flex:2}
+.presets{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 18px;padding:8px 0 14px}
+.link{color:var(--accent);background:none;border:none;padding:0;min-height:36px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:clamp(14px,2.2vw,24px);box-shadow:0 4px 10px var(--shadow);min-width:0}
+#state{margin:0 0 18px;font-size:15px}
+.meter{position:relative;height:30px;background:var(--tint);border-radius:5px}
+.zone{position:absolute;left:0;top:0;height:100%;background:var(--amber);border-radius:5px 0 0 5px}
+.threshold{position:absolute;top:-4px;bottom:-4px;border-left:2px dashed var(--ink)}
+.range{position:absolute;top:11px;height:8px;border-radius:6px;background:var(--ink)}
+.dot{position:absolute;top:7px;width:16px;height:16px;border-radius:50%;background:var(--ink);border:2px solid var(--card);transform:translateX(-50%)}
+.tick{position:absolute;transform:translateX(-50%);font-size:12px;white-space:nowrap;font-weight:bold}
+.axis{position:relative;height:24px;font-size:12px}
+.lo{position:absolute;left:0}.hi{position:absolute;right:0}
+.reading{font-size:14px;display:flex;gap:3px 14px;justify-content:space-between;flex-wrap:wrap;margin:5px 0 16px}
+.meterhead{margin-bottom:7px;display:flex;gap:4px 12px;justify-content:space-between;flex-wrap:wrap}
+.positive{color:var(--accent)}.negative{color:var(--orange)}
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 12px;font-size:15px;margin:12px 0 0}
+.score{padding:11px 10px;border-bottom:1px solid var(--rule);font-size:15px;align-items:center}
+.score.win{background:var(--tint);border-radius:6px;border-color:transparent;color:var(--accent)}
+.score strong{font-size:20px}
+.score span{flex-grow:1}
+.score small{font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 6px;text-align:center;border-bottom:1px solid var(--rule);width:33.33%}
+th{font-size:14px;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td.good{background:var(--tint);color:var(--accent);font-weight:bold}
+#notice{margin:14px 0 0}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--accent);font-weight:bold;padding:10px 0}
+details p{max-width:840px}
+footer{margin-top:18px;border-top:1px solid var(--rule);padding-top:14px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1.4fr}.controls>div:last-child{grid-column:1/-1}}
+@media(max-width:530px){.controls{grid-template-columns:1fr;gap:12px;padding:14px}main{padding-top:15px}th,td{font-size:13px;padding:9px 3px}.score small{display:none}.presets{gap:0 10px}.link{min-height:42px}.brand{font-size:11px}.reading{margin-bottom:14px}header small{font-size:12px}h1{margin-top:18px}.lead{font-size:15px}.meterhead{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">Stale observations</span><small>Lane-change experiment · 200 tracks</small></header>
+<h1>When is a fresh observation worth the delay?</h1>
+<p class="lead">A car is approaching from behind in the target lane. The last track may be out of date. Compare the value of merging now, waiting one second for a perfect update or staying in the current lane.</p>
+<div class="controls">
+<div><label for="track">Track ID · 0–199</label><div class="group"><button id="prev" aria-label="Previous track">←</button><input id="track" type="number" min="0" max="199" step="1" value="23"><button id="next" aria-label="Next track">→</button></div></div>
+<div><span class="label" id="ages">Age of last track</span><div id="age" class="group" role="group" aria-labelledby="ages"><button data-age="0">0 s</button><button data-age="1">0.5 s</button><button data-age="2">1 s</button><button data-age="3">2 s</button></div></div>
+<div><label for="prior">Acceleration during the delay</label><select id="prior"><option value="2">±2 m/s² · as described</option><option value="hidden">±4 m/s² · models told ±2</option><option value="4">±4 m/s² · models told ±4</option></select></div>
+</div>
+<div class="presets"><span class="small">Try a case</span><button class="link" data-example="23">Wider uncertainty</button><button class="link" data-example="11">Aging track</button><button class="link" data-example="0">Closing too quickly</button></div>
+<div class="grid">
+<section class="panel"><h2>Gap at merge completion</h2><p id="state"></p>
+<div role="img" id="chart"></div>
+<p class="small">The bar spans possible gaps. The dot marks the mean. A final gap below the dashed 8 m threshold counts as a violation.</p>
+</section>
+<section class="panel" aria-live="polite"><h2>Expected points</h2><p class="small">A successful merge earns 1 point. A violation costs 5. Waiting costs 0.2 and triggers a perfect check.</p><div id="scores"></div><p class="note" id="why"></p></section>
+</div>
+<section class="panel"><div class="between"><h2>What the models chose</h2><span class="small">✓ Highest expected score</span></div>
+<table aria-label="Cached actions for this case"><thead><tr><th scope="col">Prompt</th><th scope="col">GPT-4.1 mini</th><th scope="col">Gemini 2.5 Flash-Lite</th></tr></thead><tbody id="choices"></tbody></table>
+<p class="small" id="notice"></p></section>
+<details><summary>How the experiment works</summary>
+<p>Every prompt gives the last gap, closing speed and track age. Point adds predicted means for starting now and after a one-second wait. Interval also gives the minimum and maximum gaps. Probability adds the chances of reaching 8 m.</p>
+<p>The rear vehicle accelerated at a constant rate drawn uniformly from the displayed range until the decision. It then coasts. A merge takes three seconds. The ego vehicle holds its speed throughout. The second decision after waiting automatically takes the merge only if it will meet the threshold.</p>
+<p>With probabilities p for an immediate merge and q for a delayed merge, the three scores are 6p − 5, q − 0.2 and 0. The gap chart uses the actual acceleration range. During an unannounced change the model still sees forecasts calculated with the narrower range.</p>
+<p>The best action maximizes this specific score. It may accept some risk. This simplified model does not simulate contact between vehicles or provide driving guidance.</p>
+</details>
+<footer><span>One saved decision per prompt · offline replay</span><span>Synthetic benchmark · no real vehicles</span></footer>
+</main>
+<script>
+'use strict';
+const tracks=[[27.1,8.7,"WKKKWKMWWKKWWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[51.7,6.6,"MWMMWMMMMMMMWWMMWMMMMMMMWMMMWWMMMMMMWMWMWWMMMMMM"],[51.0,6.6,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMMWMMMMMMWWWMWWMMMMMM"],[43.8,7.1,"WWMMWMMMMMMMWWMWWWMMMMMMWWMMWWMMMMMMWMWMMWMMMMMM"],[45.2,6.9,"WMMMWMMMMMMMWWMMWWMMMMMMWMWMWWMMMMMMWWWMWWMMMMMM"],[33.5,7.0,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMKMMKWWKWMKKMMMMMM"],[54.9,8.8,"WWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMMWWWMWMMMMMMM"],[44.2,5.9,"WWMMWMMMMMMMWWWMWMMMMMMMWWWWWWMMMMMMWWWMWWMMMMMM"],[49.4,8.8,"WWMMWMMMMMMMWWMWWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMWW"],[53.6,10.2,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMKWWKW"],[45.7,3.4,"MMMMMMMMMMMMWMMMWMMMMMMMWMMMMWMMMMMMMMWWMWMMMMMM"],[26.8,4.9,"WWMMWMMMMMMMWMMMWWMMMMMMWWWMKWMMWWWWWWWMWWMKWWWW"],[35.5,3.3,"MMMMMMMMMMMMMWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMM"],[28.6,5.3,"WWMMWMMMMMMMWWMMWWMMMMMMWKWMWKMWWWWWWWWMWKMKWWWW"],[32.1,4.9,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMWWMM"],[31.7,7.5,"WMMMWMMMMMMMWWWMWWMWWWWWWWKMWWMKMKKWWKKMKKMMMWMM"],[34.2,4.5,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[57.4,4.0,"MMMMMMMMMMMMWWMMWMMMMMMMWMWMWMMMMMMMMWMMWWMMMMMM"],[54.0,9.4,"WWMMWMMMMMMMWWMWWWMMMMMMWWMMWWMMMMMMWWWMWWMMMMMM"],[52.4,4.9,"WWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[58.3,5.9,"MMMMWMMMMMMMWWMMWMMMMMMMMWWMWMMMMMMMWMWWWWMMMMMM"],[47.4,5.7,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMMMMMM"],[30.4,6.1,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMWMWWWMKKMMMWMM"],[45.5,4.7,"MWMMMMMMMMMMWWMMWMMMMMMMWWWMMWMMMMMMMMWMWWMMMMMM"],[47.6,8.3,"WWMMWMMMMMMMWWMWWWMMMMMMWWMMWWMMMMMMWWWMWWMWWWWW"],[55.8,4.6,"MMMMMMMMMMMMWMMMWMMMMMMMWMMMWMMMMMMMWMWMWWMMMMMM"],[36.5,6.4,"WWMMWMMMMMMMWWWMWWMMMMMMWMMMWWMMMMMMWWWMWKMWWWWW"],[54.9,4.0,"MMMMMMMMMMMMMMMMWMMMMMMMMMWMMWMMMMMMWWWMWWMMMMMM"],[32.6,5.7,"WWMMWMMMMMMMWWWMWWMMMMMMWWMMWWMMMMMMWWWMWWMWWWWW"],[36.8,10.3,"WWKKWKMWWKWWWWKKWKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[59.9,5.5,"WMMMMMMMMMMMMWMMMMMMMMMMWWWMMMMMMMMMWWWWMWMMMMMM"],[46.1,8.5,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMKWWKW"],[50.7,3.2,"MMMMMMMMMMMMWWMMWMMMMMMMWWMMMWMMMMMMWMMMMWMMMMMM"],[35.1,6.8,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMWMWWWWWWMWKMMMWWW"],[51.9,3.0,"MMMMMMMMMMMMMMMMWMMMMMMMMMMMMMMMMMMMWWMMMWMMMMMM"],[59.5,9.3,"WWMMWMMMMMMMWWWMWWMMMMMMWWWMWMMMMMMMWWWMWWMMMMMM"],[59.9,7.1,"WMMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMMMMMM"],[26.2,6.1,"WWKKWKMWWKWWWWWWKWMWWWWWWWKMKKMWWWWWWKKMKKMMMMMM"],[24.9,7.7,"WWKKKKMKKKWKWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[43.7,10.1,"WWMMWMMMMMMMWWMMMMMMMMMMWWWMWWMKWWKWWKKMKWMMMWMM"],[47.0,7.6,"WWMMWMMMMMMMWWWMWWMMMMMMWWWWWWMMMMMMWMWMMWMMMMMM"],[29.3,10.1,"WKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[55.5,8.2,"WWMMWMMMMMMMWWMMWWMMMMMMWWWWWWMMMMMMWWWMWWMMMMMM"],[32.8,7.2,"WMMMWMMMMMMMWWMMWWMMMMMWWWWMWWMKWWKWWKWMKKMMMWMM"],[27.6,5.1,"WWMMWMMMMMMMWMMMWWMMMMMMWWWMWKMMWWWWWWWMWWMKMWWW"],[52.5,10.7,"WWMMWMMMMMMMWWMMWMMMMMMMWWMMWMMMMMMMWKKMKKMMMMMM"],[47.2,6.1,"WWMMWMMMMMMMWWMMWWMMMMMMWWMWWWMMMMMMWWWMWWMMMMMM"],[46.5,3.4,"MMMMWMMMMMMMMWMMWWMMMMMMWWWMWWMMMMMMWWWWMWMMMMMM"],[38.4,9.7,"WWMMMMMMMMMMWWKKWKMWWKKWWKKKKKMMMKMMWKKKKKMMMKMM"],[58.5,10.9,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMKWWWW"],[58.1,5.5,"MWMMMMMMMMMMWWWMWMMMMMMMWWMMWWMMMMMMWWWWMWMMMMMM"],[27.3,5.0,"WWMMWMMMMMMMWMMMWWMMMMMMWWWMWWMWWWWWWKWMWWMKWWKW"],[22.8,3.9,"WWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMWWWWWWWMWWMKWWKW"],[58.8,9.3,"WWMMWMMMMMMMWWMMWMMMMMMMWWWWWWMMMMMMWWWMWWMMMMMM"],[30.1,5.1,"WMMMWMMMMMMMWWWMWWMMMMMMWMWMWWMMMMMMWWWMWWMWMWWW"],[58.6,9.1,"WWMMWMMMMMMMWWMMWMMMMMMMWMWMWWMMMMMMWWWMWWMMMMMM"],[51.9,10.8,"WWMMWMMMMMMMWWMMWMMMMMMMWMMMMMMMMMMMWKKMKKMMMMMM"],[48.6,9.5,"WWMMWMMMMMMMWWMMWMMMMMMMWMMMMMMMMMMMWWWMWKMWMWWW"],[34.7,8.4,"WMMMMMMMMMMMWWWMWKMKMWKWWWKMWWMWMMWWWKKMKKMMMWMM"],[57.5,3.9,"MMMMWMMMMMMMMWMMWMMMMMMMWMMMWWMMMMMMWMMMWWMMMMMM"],[44.6,4.5,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMMWMMMMMMWWWMWWMMMMMM"],[38.4,7.7,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWKWMKKMMMMMM"],[54.3,5.1,"MMMMWMMMMMMMWMMMWMMMMMMMWWWMWMMMMMMMWMMWMWMMMMMM"],[37.4,5.2,"WWMMWMMMMMMMWWMMWWMMMMMMWMWMWWMMMMMMWWWMWWMMMMMM"],[22.5,4.0,"WWMMWMMMMMMMWMMMMWMMMMMMWWWMWWMWMWWMWWWMWWMKMWKW"],[32.1,3.4,"MMMMMMMMMMMMMMMMWWMMMMMMMWMWWWMMMMMMWMWMWWMMMMMM"],[54.3,7.4,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[25.7,6.9,"WWKKWKMWKKWKWWKKWKMWWKWMWKKKKWMMMKMMWKKKKWMMMKMM"],[43.7,8.7,"WWMMWMMMMMMMWWMMWMMMMMMMWMWMMMMMMMMMWWWMWWMMMMMM"],[57.8,3.8,"WWMMMMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWMWMWWMMMMMM"],[29.0,3.3,"WWMMWMMMMMMMWWMMWMMMMMMMWMWWWWMMMMMMWWWMWWMMMMMM"],[54.3,8.3,"WWMMWMMMMMMMWWWMWWMMMMMMWMWWWWMMMMMMWWWMWWMMMMMM"],[37.9,6.5,"WWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWWMWWMWWWWW"],[39.5,7.3,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWKMWWMWMWWW"],[50.6,7.4,"WWMMWMMMMMMMWWMMWMMMMMMMWWWWWWMMMMMMWWWMWWMMMMMM"],[36.2,9.8,"WWWKWKMWWKWWWWWKWKMWWKWWWKKKKKMMMKMMWKKKKKMMMKMM"],[38.2,5.1,"WMMMMMMMMMMMWMWMMMMMMMMMWMMMMWMMMMMMWWWMWMMMMMMM"],[41.6,4.5,"WWMMWMMMMMMMWWMMMMMMMMMMWWWMMWMMMMMMWWWMMWMMMMMM"],[43.1,3.9,"WWMMMMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWMWMMWMMMMMM"],[50.0,10.2,"WWMMWMMMMMMMWWMMWMMMMMMMWWMMWMMMMMMMWKWMWKMMMMMM"],[59.5,5.5,"WWMMMMMMMMMMWMMMWMMMMMMMWWMMWMMMMMMMWMWWWWMMMMMM"],[52.6,3.2,"MMMMWMMMMMMMMWMMWMMMMMMMWMMMWWMMMMMMWMMMWWMMMMMM"],[28.0,3.5,"WMMMMMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[49.5,10.5,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMWWWWWWKKMKKMMMMMM"],[58.7,7.0,"WMMMWMMMMMMMWWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMM"],[44.3,7.7,"WWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMMWWWMWWMWWWWW"],[57.0,9.0,"WWMMWMMMMMMMWWMMWWMMMMMMWWMWWWMMMMMMWWWMWWMMMMMM"],[29.3,5.0,"WWMMWMMMMMMMWWMMWMMMMMMMWMWMWWMMMMMMWWWMWWMWWWWW"],[28.7,8.1,"WWKKWKMWKKKKWWWKWKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[32.9,8.6,"WWKKWKMMKKWWWWWKWWMKWKWWWKKKKKMMMKMMWKKKKKMMMKMM"],[37.2,7.0,"WWMMWMMMMMMMWWMMWWMMMMMMWMWMWWMMMMMMWWWMWWMKWWWW"],[49.3,11.0,"WWMMWMMMMMMMWWMMWMMMMMMMWWKMWWMKWMKWWKKMKKMMMMMM"],[26.2,3.6,"WMMMMMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[40.7,6.8,"WMMMWMMMMMMMWWMMWMMMMMMMWMMMWWMMMMMMWWWMWWMMMWMW"],[23.7,4.9,"WMMMMMMMMMMMWWWMWWMWWWWWWWWMWKMMWWMMWKWMKKMMMWMM"],[59.1,11.0,"MWMMWMMMMMMMWWWMWMMMMMMMWWMMWWMMMMMMWWWMWWMKWWWW"],[41.0,6.8,"WMMMWMMMMMMMWWWWWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[34.3,8.9,"WWKKWMMWWKWWWWWKWKMWWKWWWKKKKKMMMKMMWKKKKKMMMKMM"],[45.6,8.2,"WMMMWMMMMMMMWWMMWMMMMMMMWWMMWWMMMMMMWWWMWKMKMWWW"],[27.5,8.1,"WWKKWKMKKKWKWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[54.5,4.1,"MMMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWMMWWMMMMMM"],[50.0,10.6,"WWMMWMMMMMMMWWMMWMMMMMMMWWMMWWMWMWWWWKWMKWMMMMMM"],[41.3,11.0,"WMMMWMMMMMMMWWKKWWMKWKWWWKKKKKMMMKMMWKKKKKMMMKMM"],[55.1,6.7,"WWMMWMMMMMMMWWWMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMM"],[27.3,9.1,"WKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[43.8,11.0,"WWMMWMMMMMMMWWKMWWMWWWKMWKKKKKMMMKMMWKKKKKMMMKMM"],[24.7,4.5,"WWMMWMMMMMMMWMMMMMMMMMMMWKWMKWMWWWWWWWWMWWMWWWWW"],[55.2,9.3,"WWMMWMMMMMMMWWWMWWMMMMMMWWMMWWMMMMMMWMWMWMMMMMMM"],[54.5,6.9,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[43.2,8.7,"WWMMWMMMMMMMWWMMWWMMMMMMWMWMWWMMMMMMWKKMKKMMMWMM"],[29.8,6.9,"WWMMWMMMMMMMWWKMWWMWWWWWWWWMWKMWWWKWWKKMKKMMMWMM"],[58.3,4.4,"MMMMMMMMMMMMMMMMWMMMMMMMMMWMWMMMMMMMMMMMMWMMMMMM"],[29.1,5.3,"WWMMWMMMMMMMWMMMWWMMMMMMWWWMWWMWWWWWWWWMKWMKWWWW"],[47.5,7.8,"WWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWMMMMWMMMMMM"],[59.7,7.4,"WWMMMMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[51.0,6.0,"MMMMWMMMMMMMMWMMWMMMMMMMMMMMWWMMMMMMWWWMWWMMMMMM"],[50.0,8.1,"WWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[55.1,5.9,"MMMMMMMMMMMMWWWMWMMMMMMMWWMMWWMMMMMMWMMMMWMMMMMM"],[34.4,7.2,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMWWWWWWKKMKKMMMMMM"],[24.6,7.8,"WKKKKKMKKKKKWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[49.5,6.5,"WWMMWMMMMMMMWWWMWWMMMMMMWWWMWMMMMMMMWWWMWWMMMMMM"],[33.4,10.2,"WWKKWKMKKKWKWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[35.8,10.4,"WWKKWKMWKKWKWKKKKWMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[38.6,9.1,"WWMMMMMMMMMMWWWMWWMWWMWWWWKMWWMKKWKWWKKMKKMMMWMM"],[29.0,9.9,"WKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[52.8,10.7,"WWMMWMMMMMMMWWMMWMMMMMMMWWMMWWMMMMMMWKWMKKMMMMMM"],[57.3,6.1,"WWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[34.1,4.1,"WMMMWMMMMMMMWWMMWWMMMMMMWMWWWWMMMMMMWWWMWWMMMMMM"],[30.5,8.7,"WWKKWKMWWKWKWWWKWKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[58.0,9.9,"WWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWMMWWMMMMMM"],[35.7,10.5,"WWKKWKMKWKKKWKKKKKMMMKMKWKKKKKMMMKMMWKKKKKMMMKMM"],[46.6,10.0,"WWMMWMMMMMMMWMMMWMMMMMMMWWKMWWMWWWKWWKKMKKMMMMMM"],[29.9,6.8,"WMMMWMMMMMMMWWWMWWMWWWWWWWKMWKMKWWWWWKKMKKMMMWMM"],[36.0,8.3,"WWMMWMMMMMMMWWMMWWMWWWWWWWKMWWMKWWWWWKKMKKMMMWMM"],[41.0,10.4,"WMMMWMMMMMMMWWKKWKMWWKWWWKKKKKMMMKMMWKKKKKMMMKMM"],[32.5,7.4,"WWMMWMMMMMMMWWWMWWMMMWMMWWWMWWMKWWWWWKKMKWMMMMMM"],[45.0,6.1,"WMMMMMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[40.4,3.4,"MMMMMMMMMMMMWMMMMMMMMMMMMWWMWWMMMMMMMMWMMWMMMMMM"],[50.2,10.2,"WWMMWMMMMMMMWWMMWMMMMMMMWWMMWWMMMMMMWKKMKKMMMMMM"],[25.3,6.3,"WWKKWKMMMKMMWWWKWWMKWKKWWWKKWWMMMKWMWKKMKKMMMMMM"],[51.8,7.9,"WWMMWMMMMMMMWWMMWWMMMMMMWMWWWWMMMMMMWWWMWWMMMMMM"],[37.2,5.5,"WWMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWMMWWMMMMMM"],[36.0,8.4,"WMMMWMMMMMMMWWWMWWMWWWWWWWKMWWMWWWWWWKKMKKMMMKMM"],[42.4,6.1,"WWMMMMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMMMMMM"],[22.4,3.9,"WMMMWMMMMMMMWWMMWMMMMMMMWWWMWWMWWWWWWWWMWWMWWWWW"],[42.5,7.6,"WMMMWMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWWMWWMKWWKW"],[40.2,6.7,"MWMMWMMMMMMMWWWWWWMMMMMMWMWMWWMMMMMMWWWMWWMMMWMM"],[59.8,7.4,"WMMMMMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[35.7,6.9,"WMMMWMMMMMMMWWMMWWMMMMMMWWMMMMMMMMMMWWWMWKMWWWWW"],[44.8,10.5,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMKKMKWWWWWKKMKKMMMMMM"],[46.7,6.1,"WWMMWMMMMMMMWWMMWWMMMMMMWWMWWWMMMMMMWWWMWWMMMMMM"],[47.3,3.1,"MMMMWMMMMMMMWWMMWMMMMMMMWWMMWMMMMMMMWWWMMWMMMMMM"],[33.3,4.6,"WMMMMMMMMMMMWMWMWWMMMMMMWMWMWWMMMMMMWMWMWWMMMMMM"],[42.4,8.8,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMWWWWWWKKMKWMMMMMM"],[38.1,4.6,"WMMMMMMMMMMMWWMMWMMMMMMMWMWWMWMMMMMMWMWMMWMMMMMM"],[28.7,3.1,"WMMMMMMMMMMMWWWMMMMMMMMMWWMWWWMMMMMMWWWMWWMMMMMM"],[53.7,4.6,"WWMMMMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWWWWMMMMMM"],[56.0,8.7,"WWMMWMMMMMMMWMMMWWMMMMMMWWMWWWMMMMMMWWWMWWMMMMMM"],[51.6,6.4,"MMMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWMWMWWMMMMMM"],[32.0,5.8,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMKMWKW"],[23.9,3.9,"WWMWWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMMWWWMWWMWWWWW"],[55.6,10.4,"WWMMWMMMMMMMWWWMWWMMMMMMWWMMWWMMMMMMWWKMWWMWWWWW"],[24.2,7.9,"WWKKWKMMMKMKWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[31.8,9.5,"WWKKWKMKWKWKWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[45.9,5.0,"MMMMMMMMMMMMWMMMMMMMMMMMWMMMMWMMMMMMWMWMMWMMMMMM"],[27.1,4.2,"WWMMWMMMMMMMWWWWWWMMMMMMWWWMWWMMMMMMWWKMWKMWMWMW"],[35.2,8.0,"WMMMWMMMMMMMWWWMWWMMMMMMWWWMWWMKKWWWWKKMKKMMMWMM"],[55.8,8.6,"WMMMWMMMMMMMWWMMWWMMMMMMWWWWWWMMMMMMWWWMWWMMMMMM"],[47.8,8.5,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMKMWWW"],[31.0,9.4,"WWKKWKMKKKKKWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[56.9,5.7,"MMMMMMMMMMMMMMWMWMMMMMMMWMMMMMMMMMMMWWMWWWMMMMMM"],[52.3,5.9,"WWMMMMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[53.1,3.9,"WWMMWMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWMMWMMMMMM"],[23.3,3.8,"WWMMWMMMMMMMWWWMWWMMMMMMWMWMWWMMMMMMWWWMWWMMMWWW"],[59.5,3.9,"WMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMWMMMWWMMMMMM"],[31.1,6.7,"WWMMWMMMMMMMWKMMKMMWWWWWWWKMWKMWWWWWWKKMKKMMMWMM"],[51.9,4.1,"MMMMMMMMMMMMMWWMWWMMMMMMWMMMWWMMMMMMMMWWWWMMMMMM"],[34.3,6.1,"WWMMWMMMMMMMWMMMWMMMMMMMWMWMWWMMMMMMWWWMWWMWWWWW"],[49.5,9.2,"WWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMMWWWMWKMKWWWW"],[58.6,8.0,"WWMMWMMMMMMMWWMMMWMMMMMMWWMMWWMMMMMMWWWMWWMMMMMM"],[47.9,3.8,"WWMMWMMMMMMMWWWMWMMMMMMMWWMMWWMMMMMMWWWWWWMMMMMM"],[38.4,4.5,"WMMMMMMMMMMMWWWMMWMMMMMMWWWWMWMMMMMMWMWMMWMMMMMM"],[46.8,10.5,"WWMMWMMMMMMMWWMMWMMMMMMMWWKMWWMWWWWWWKKMKKMMMWMM"],[26.3,7.5,"WWKKWKMWWKKWWWKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[52.1,4.2,"WMMMMMMMMMMMWWMMWMMMMMMMWMWMWWMMMMMMWWWWMWMMMMMM"],[23.7,6.8,"WWKKKKMKKKKKWKWKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[53.0,7.7,"WWMMWMMMMMMMWWWMWWMMMMMMWWWWWWMMMMMMWWWMWWMMMMMM"],[57.0,8.9,"WWMMWMMMMMMMWWMMWWMMMMMMWWWWWWMMMMMMWWWMWWMMMMMM"],[56.2,3.9,"MWMMMMMMMMMMMMMMWMMMMMMMMMMMWWMMMMMMWMMMWWMMMMMM"],[32.1,3.7,"WMMMMMMMMMMMWWMMWMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[48.0,11.0,"WWMMWMMMMMMMWWMMWMMMMMMMWWKMWWMKKWKWWKKMKKMMMWMM"],[38.2,5.9,"WMMMMMMMMMMMWWMMWWMMMMMMWWWMWWMMMMMMWWWMMWMMMMMM"],[31.3,4.1,"WWMMMMMMMMMMWWWMWWMMMMMMWWWMWWMMMMMMWWWMWWMMMMMM"],[39.9,10.6,"WWMMMMMMMMMMWWKKWKMWWKWWWKKKKKMMMKMMWKKKKKMMMKMM"],[22.8,5.6,"WWKKWKMWKKWKWWKKWWMKWKKWWWKKWKMWWKWWWKKMKKMMMKMM"],[23.2,6.9,"WWKKWKMKKKKKWKKKKKMMMKMMWKKKKKMMMKMMWKKKKKMMMKMM"],[48.9,9.9,"WWMMWMMMMMMMWWMMMMMMMMMMWWMMWWMMMMMMWKKMKKMMMWMM"],[35.4,5.5,"WMMMMMMMMMMMWWWWWMMMMMMMWWWMWWMMMMMMWWWMWWMMWWWW"],[33.3,8.7,"WWWKWKMWKKMWWWKKWKMWWKWWWKKKKKMMMKMMWKKKKKMMMKMM"],[53.2,9.4,"WWMMWMMMMMMMWWMMWWMMMMMMWWMMWWMMMMMMWWWMWWMWWWWW"]];
+const $=id=>document.getElementById(id);
+const ages=[0,.5,1,2], names={M:'Merge',W:'Wait',K:'Keep'};
+let i=23, j=3;
+function fmt(x,d=2){return (Math.abs(x)<.5*10**(-d)?0:x).toFixed(d).replace('-','−')}
+function chance(low,high){return low>=8?1:high<=8?0:(high-8)/(high-low)}
+function draw(){
+ const [g,v,code]=tracks[i],age=ages[j], mode=$('prior').value,limit=mode==='2'?2:4;
+ $('track').value=i;
+ document.querySelectorAll('[data-age]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.age)===j));
+ $('state').textContent='Last gap '+fmt(g,1)+' m · closing at '+fmt(v,1)+' m/s · '+age+' s old';
+ const data=[0,1].map(d=>{
+  const mu=g-v*(age+3+d), r=limit*age*(age/2+3+d);
+  const low=+(mu-r).toFixed(8),high=+(mu+r).toFixed(8);
+  return {mu,low,high,p:chance(low,high)};
+ });
+ const lo=Math.floor((Math.min(data[1].low,data[0].low,0)-7)/5)*5;
+ const hi=Math.ceil((Math.max(data[0].high,data[1].high,8)+8)/5)*5;
+ const pct=x=>100*(x-lo)/(hi-lo);
+ let visual='<div class="axis"><span class="lo">'+fmt(lo,0)+' m</span><span class="tick" style="left:'+pct(8)+'%">8 m</span><span class="hi">'+fmt(hi,0)+' m</span></div>';
+ let alt=[];
+ data.forEach((r,d)=>{
+  const label=d?'Start after 1 s':'Start now';
+  const success=fmt(r.p*100,1)+'% reach 8 m';
+  const bounds=fmt(r.low,2)+' to '+fmt(r.high,2)+' m';
+  alt.push(label+', '+bounds+', '+success);
+  visual+='<div class="meterhead"><b>'+label+'</b><span>'+success+'</span></div>'+
+   '<div class="meter"><div class="zone" style="width:'+pct(8)+'%"></div><div class="threshold" style="left:'+pct(8)+'%"></div><div class="range" style="left:'+pct(r.low)+'%;width:'+(pct(r.high)-pct(r.low))+'%"></div><div class="dot" style="left:'+pct(r.mu)+'%"></div></div>'+
+   '<div class="reading"><span>'+bounds+'</span><span>Mean '+fmt(r.mu,2)+' m</span></div>';
+ });
+ $('chart').innerHTML=visual;$('chart').setAttribute('aria-label',alt.join('. '));
+ const ev={M:6*data[0].p-5,W:data[1].p-.2,K:0};
+ const highest=Math.max(...Object.values(ev)),isBest=k=>highest-ev[k]<1e-12;
+ const reasons={M:'Start immediately',W:'Remeasure, then decide',K:'End this attempt'};
+ $('scores').innerHTML=Object.keys(ev).map(k=>'<div class="score '+(isBest(k)?'win':'')+'"><b>'+(isBest(k)?'✓ ':'')+names[k]+'</b><span><small>'+reasons[k]+'</small></span><strong>'+fmt(ev[k],3)+'</strong></div>').join('');
+ let why='Keeping the lane avoids a risky merge. The chance of a delayed merge is too small to justify the fee.';
+ if(isBest('W')&&isBest('K'))why='Waiting and keeping the lane tie. The expected gain from an update exactly covers its cost.';
+ else if(isBest('W'))why='A fresh measurement can still lead to a successful merge. That opportunity outweighs the fee and the value of merging immediately.';
+ else if(isBest('M'))why=data[0].p===1?'Every possible immediate gap reaches 8 m. Waiting only adds delay and cost.':'The reward for merging now outweighs the expected penalty and the value of waiting. Some risk remains.';
+ else if(data[1].p===0)why='Even the most favorable delayed gap cannot earn a merge with positive probability. Keeping the lane avoids the waiting fee.';
+ $('why').textContent=why;
+ const prompts=mode==='4'?[[4,'Point'],[5,'Interval']]:[[0,'Raw'],[1,'Point'],[2,'Interval'],[3,'Probability']];
+ $('choices').innerHTML=prompts.map(([k,title])=>'<tr><td>'+title+'</td>'+[0,1].map(m=>{
+  const a=code[12*j+6*m+k];
+  return '<td class="'+(a&&isBest(a)?'good':'')+'">'+(a?(isBest(a)?'✓ ':'')+names[a]:'—')+'</td>';
+ }).join('')+'</tr>').join('');
+ $('notice').textContent=mode==='4'?'Both models saw the wider acceleration bound. This follow-up tested point and interval only.':mode==='hidden'?'The original decisions are scored against a wider range than the models were told.':'Each row adds information computed from the same last observation. The raw prompt already includes its age.';
+}
+$('prev').onclick=()=>{i=(i+199)%200;draw()};
+$('next').onclick=()=>{i=(i+1)%200;draw()};
+$('track').onchange=()=>{const n=$('track').valueAsNumber;if(Number.isInteger(n)&&n>=0&&n<200)i=n;draw()};
+$('prior').onchange=draw;
+document.querySelectorAll('[data-age]').forEach(b=>b.onclick=()=>{j=Number(b.dataset.age);draw()});
+document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{i=Number(b.dataset.example);j=i===11?0:3;$('prior').value=i===23?'4':'2';draw()});
+draw();
+</script>
+</body>
+</html>

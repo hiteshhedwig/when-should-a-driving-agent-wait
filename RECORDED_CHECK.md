@@ -1,0 +1,8 @@
+# Follow-up on interval width in recorded traffic
+
+This exploratory check was added after observing the first 308 lane changes, before extracting test events. The first recording shows that the simulator's coasting assumption leaves no spread at age zero. A simple alternative is to use previous forecast errors to choose an age-specific margin without changing the point forecast.
+
+- Fit on the original events only. For each age take the ordered absolute forecast error at rank ceil(0.90 × (n+1)), indexed from 1. Form a symmetric interval around the constant-velocity forecast. The nominal target of 90% is descriptive. Dependence within a traffic stream and distribution changes across recordings preclude a finite-sample guarantee here.
+- Test on a later US-101 recording with time offset 1118847842000 ms. Restrict input rows to global time at or after 1118847880000 ms to exclude overlap. Preserve frame sampling and event selection, including the first eligible event per ego within that clip.
+- Report containment, full width, count with lower bound at least 8 m and count below 8 m despite this bound. Compare the simulator's ±2 acceleration range, the fitted margins and a single pooled margin computed with the same 90% rule across all ages in the first clip. Show the same denominator for all methods at each age.
+- This does not test LLM decisions or a real vehicle controller. The second recording is a temporal holdout from the same site. A driver may appear in both clips even with no time overlap. Retrospective pair selection, label timing and sensor errors all limit interpretation.

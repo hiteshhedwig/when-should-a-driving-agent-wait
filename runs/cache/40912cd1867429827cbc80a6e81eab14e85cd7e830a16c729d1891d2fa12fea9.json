@@ -1,0 +1,8 @@
+{
+  "action": "WAIT",
+  "prompt": "Last gap 36.1 m, last closing speed 3.4 m/s. Track age: 2 s.",
+  "model": "openai/gpt-4.1-mini",
+  "provider": "OpenAI",
+  "cost": 0.0001104,
+  "created": 1797909950
+}

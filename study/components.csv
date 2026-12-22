@@ -1,0 +1,9 @@
+model,metric,delta_pp,lo_pp,hi_pp
+gpt,success,8.221967922,6.180412245,10.378950663
+gpt,violations,0.583087225,-0.04010989,1.242135989
+gpt,wait,-32.375,-36.125,-28.5
+gpt,agreement,32.0,28.5,35.375
+gemini,success,0.619659264,0.333966346,0.943448661
+gemini,violations,0.806833791,-0.024304602,1.725077266
+gemini,wait,2.25,0.625,3.875
+gemini,agreement,-1.125,-2.625,0.375

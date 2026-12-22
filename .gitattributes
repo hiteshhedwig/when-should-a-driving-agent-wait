@@ -1,0 +1,7 @@
+*.py text eol=lf
+*.md text eol=lf
+*.jsonl text eol=lf
+*.sha256 text eol=lf
+
+# Preserve the archived bytes used in the replay checksums.
+*.csv -text

@@ -1,0 +1,56 @@
+1
+00:00:00,120 --> 00:00:04,680
+Would you change lanes if you last saw the car behind you two seconds ago?
+
+2
+00:00:04,980 --> 00:00:08,860
+At constant speed, you'd finish the merge 22 meters ahead.
+
+3
+00:00:08,860 --> 00:00:11,620
+Our simulation requires at least eight.
+
+4
+00:00:11,930 --> 00:00:16,480
+Allow for acceleration, and the gap could range from 6 to 38 meters.
+
+5
+00:00:16,480 --> 00:00:19,030
+Merging still scores highest.
+
+6
+00:00:19,270 --> 00:00:23,060
+Double the acceleration bound. The mean stays at 22.
+
+7
+00:00:23,060 --> 00:00:27,270
+Now, waiting one second for a fresh observation scores higher.
+
+8
+00:00:27,620 --> 00:00:30,520
+We showed each model the two scenarios separately.
+
+9
+00:00:30,520 --> 00:00:34,850
+GPT waited both times. Gemini merged both times.
+
+10
+00:00:34,850 --> 00:00:36,340
+Neither switched.
+
+11
+00:00:36,620 --> 00:00:42,300
+Across 800 cases, showing ranges improved GPT's average score.
+
+12
+00:00:42,300 --> 00:00:47,120
+But most of the gain came from cases where the gap was guaranteed to be big enough.
+
+13
+00:00:47,420 --> 00:00:50,310
+When the gap could fall on either side of the threshold,
+
+14
+00:00:50,310 --> 00:00:53,570
+neither model showed a clear improvement.
+

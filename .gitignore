@@ -1,0 +1,17 @@
+__pycache__/
+.env
+*.key
+runs/rules-*/episodes.csv
+study/.lock
+.local-data/
+CONTACT.md
+stale-observations.zip
+.ruff_cache/
+
+paper/build/
+paper/*prompt*.txt
+paper/*inquiry*.txt
+demo/*silent.mp4
+demo/*bed.wav
+runs/llm-17-1-2/
+runs/rules-*/

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="328" viewBox="0 0 920 328" role="img" aria-labelledby="title description">
+<title id="title">When do the models pay for a new observation?</title>
+<desc id="description">The two columns compare wait rates when waiting has highest expected value and when a delayed merge cannot meet the gap threshold.</desc>
+<rect width="920" height="328" rx="12" fill="#f5f8f8"/>
+<text x="26" y="37" font-size="23" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#143441">When do the models pay for a new observation?</text>
+<text x="26" y="63" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="400" fill="#455f6c">Share of cases where the first action was WAIT</text>
+<text x="266" y="100" font-size="16" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#143441">Waiting is strictly best</text>
+<text x="266" y="120" font-size="13" font-family="Lato,Arial,sans-serif" font-weight="400" fill="#455f6c">106 cases</text>
+<text x="587" y="100" font-size="16" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#143441">A delayed merge cannot succeed</text>
+<text x="587" y="120" font-size="13" font-family="Lato,Arial,sans-serif" font-weight="400" fill="#455f6c">227 cases</text>
+<text x="25" y="156" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#143441">GPT-4.1 mini</text>
+<text x="171" y="155" font-size="14" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#536e7c">Point</text>
+<rect x="266" y="142" width="211" height="16" rx="2" fill="#e3ebec"/>
+<rect x="266" y="142" width="177.1604" height="16" rx="2" fill="#536e7c"/>
+<text x="488" y="155" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#536e7c">84.0%</text>
+<rect x="587" y="142" width="211" height="16" rx="2" fill="#e3ebec"/>
+<rect x="587" y="142" width="111.5419" height="16" rx="2" fill="#536e7c"/>
+<text x="809" y="155" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#536e7c">52.9%</text>
+<text x="171" y="187" font-size="14" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#006d63">Interval</text>
+<rect x="266" y="174" width="211" height="16" rx="2" fill="#e3ebec"/>
+<rect x="266" y="174" width="191.0943" height="16" rx="2" fill="#006d63"/>
+<text x="488" y="187" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#006d63">90.6%</text>
+<rect x="587" y="174" width="211" height="16" rx="2" fill="#e3ebec"/>
+<rect x="587" y="174" width="26.9559" height="16" rx="2" fill="#006d63"/>
+<text x="809" y="187" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#006d63">12.8%</text>
+<text x="25" y="247" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#143441">Gemini 2.5</text>
+<text x="25" y="266" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#143441">Flash-Lite</text>
+<text x="171" y="246" font-size="14" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#536e7c">Point</text>
+<rect x="266" y="233" width="211" height="16" rx="2" fill="#e3ebec"/>
+<rect x="266" y="233" width="27.8679" height="16" rx="2" fill="#536e7c"/>
+<text x="488" y="246" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#536e7c">13.2%</text>
+<rect x="587" y="233" width="211" height="16" rx="2" fill="#e3ebec"/>
+<rect x="587" y="233" width="38.1101" height="16" rx="2" fill="#536e7c"/>
+<text x="809" y="246" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#536e7c">18.1%</text>
+<text x="171" y="278" font-size="14" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#006d63">Interval</text>
+<rect x="266" y="265" width="211" height="16" rx="2" fill="#e3ebec"/>
+<rect x="266" y="265" width="41.8019" height="16" rx="2" fill="#006d63"/>
+<text x="488" y="278" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#006d63">19.8%</text>
+<rect x="587" y="265" width="211" height="16" rx="2" fill="#e3ebec"/>
+<rect x="587" y="265" width="43.6872" height="16" rx="2" fill="#006d63"/>
+<text x="809" y="278" font-size="15" font-family="Lato,Arial,sans-serif" font-weight="700" fill="#006d63">20.7%</text>
+<path d="M25 210H895" stroke="#cfdbdd"/>
+<text x="25" y="310" font-size="14" font-family="Lato,Arial,sans-serif" font-weight="400" fill="#455f6c">Simulation with 800 cases. These two subsets exclude ties and other cases where a delayed merge is possible.</text>
+</svg>

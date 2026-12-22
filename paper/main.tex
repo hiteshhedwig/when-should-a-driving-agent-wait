@@ -1,0 +1,193 @@
+% A self-contained short paper. Compile twice with pdfLaTeX, or use latexmk -pdf main.tex.
+% No external figure files or bibliography database are needed.
+% After reviewing the analysis, put the author's name and affiliation below.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,top=22mm,bottom=23mm,headheight=14pt,headsep=7mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,newtxtext,newtxmath,microtype}
+\usepackage{booktabs,caption,tikz,titlesec,fancyhdr}
+\usepackage[english]{babel}
+\usepackage{hyperref}
+\newcommand{\AuthorLine}{Independent research note\enspace$\cdot$\enspace December 2026}
+\definecolor{ink}{HTML}{112F3D}
+\definecolor{teal}{HTML}{006A63}
+\definecolor{rust}{HTML}{984224}
+\definecolor{muted}{HTML}{415C68}
+\definecolor{hairline}{HTML}{BFCDCF}
+\hypersetup{pdftitle={When Should a Driving Agent Wait? Lane-Change Decisions with Stale Observations},
+  colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\color{muted}Lane-change decisions with stale observations}
+\fancyhead[R]{\small\color{muted}Research note}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{10pt plus 1pt}{4pt}
+\captionsetup{hypcap=false,font=small,labelfont={bf,color=teal},labelsep=period,skip=5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 0.5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\renewcommand{\arraystretch}{1.1}
+\newcommand{\act}[1]{\textsc{#1}}
+\newcommand{\acc}{\mathrm{m/s^2}}
+\raggedbottom
+\begin{document}
+\thispagestyle{plain}
+\begin{center}
+  {\fontsize{22}{25}\selectfont\bfseries\color{ink}When Should a Driving Agent Wait?\par}
+  {\fontsize{16}{19}\selectfont\color{ink}Lane-Change Decisions with Stale Observations\par}
+  \vspace{2pt}
+  {\small\color{muted}\AuthorLine\par}
+\end{center}
+
+\begin{abstract}
+Waiting for a fresh measurement can resolve uncertainty about a lane change, but the gap may close in the meantime. We tested whether reporting the range of possible gaps alongside the mean improves this decision. On 200 simulated tracks at four observation ages, GPT-4.1 mini gained 0.118 expected points per decision and requested fewer updates when a delayed merge could never succeed. Gemini 2.5 Flash-Lite showed no consistent gain across prompt wordings. Neither model showed a clear reduction in violations of a minimum gap threshold. A separate study of 553 recorded lane changes examined how well the forecast ranges described actual traffic.
+\end{abstract}
+
+\section{Introduction}
+A vehicle plans to change lanes. Two seconds ago, a car in the target lane was 45.5~m behind it and closing at 4.7~m/s. If both speeds stayed constant, the gap would still be 22~m at the end of a three-second merge. How much should the agent trust that estimate, and when should it spend another second checking?
+
+SafeDrive uses vehicle positions and velocities to inform driving decisions~\cite{zhou}. Ma et al.\ argue that world models should preserve uncertainty and the consequences of interventions~\cite{ma}. We ask whether displaying uncertainty explicitly helps a language model distinguish a useful wait from a wasted one. Our simplified task lets us calculate the best action for every observation.
+
+\section{Decision model}
+A \emph{track} records the last gap $g$ between bumpers and the closing speed $v$. Its age $t$ is the time since measurement. Positive $v$ means the gap shrinks. The merging car travels at constant speed. During the unseen interval, the rear car has constant acceleration $A$ drawn uniformly from $[-b,b]$. It then holds its new speed. The current gap is $g-vt-At^2/2$ and the closing speed is $v+At$. A three-second merge starting after a delay $d$ ends with signed gap
+\begin{equation}
+  G_d=\underbrace{g-v(t+3+d)}_{\text{mean gap}}
+         - A\underbrace{\left[t^2/2+t(3+d)\right]}_{\text{sensitivity to acceleration}} .
+  \label{eq:gap}
+\end{equation}
+We use metres and seconds. At $t=0$ the acceleration term vanishes. With older data, acceleration changes both the distance already travelled and the closing speed during the merge.
+
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[x=1mm,y=1mm,font=\small]
+  \draw[muted,thick] (9,9) -- (48,9);
+  \draw[teal,thick] (48,9) -- (55,15) -- (116,15);
+  \draw[muted,dashed,thick] (48,9) -- (55,3) -- (76,3);
+  \draw[teal,thick] (76,3) -- (137,3);
+  \foreach \a/\b in {9/9,48/9,76/3,116/15,137/3}
+    \fill[ink] (\a,\b) circle[radius=0.85mm];
+  \node[above] at (9,10) {Last track};
+  \node[below] at (9,8) {$-t$};
+  \node[above] at (44,10) {Decide};
+  \node[below] at (48,8) {$0$};
+  \node[above,text=teal] at (84,15) {Merge now};
+  \node[right] at (117,15) {$G_0$ at 3 s};
+  \node[above,text=muted] at (66,3) {Wait};
+  \node[below] at (76,2) {Update at 1 s};
+  \node[above,text=teal] at (107,3) {Merge if feasible};
+  \node[below] at (137,2) {$G_1$ at 4 s};
+\end{tikzpicture}
+\captionof{figure}{The decision occurs at time zero. Keeping the lane ends the attempt immediately.}
+\label{fig:time}
+\end{minipage}
+
+Let $p=\Pr(G_0\geq 8)$ and $q=\Pr(G_1\geq 8)$ denote the chances of meeting an 8~m threshold if the merge starts now or one second later. A successful merge earns one point and a violation loses five. Keeping the lane earns zero. Waiting costs 0.2 points and provides a perfect measurement. A controller then merges only if the threshold will be met. The expected scores are
+\begin{equation}
+ U(\act{merge})=p-5(1-p)=6p-5,\quad U(\act{wait})=q-0.2,\quad U(\act{keep})=0.
+ \label{eq:utilities}
+\end{equation}
+Thus waiting is strictly best when $q-0.2>\max\{0,6p-5\}$. In particular, if the chance of a successful delayed merge is at most 20\%, even a perfect update cannot make waiting better than keeping the lane.
+
+\newpage
+\section{Worked example}
+For the opening example, substituting $g=45.5$, $v=4.7$ and $t=2$ into Eq.~\eqref{eq:gap} gives $G_0=22-8A$ and $G_1=17.3-10A$. With $b=2\,\acc$, the final gap for a merge started now ranges from 6 to 38~m. All gaps in that range are equally likely, so $p=(38-8)/(38-6)=0.9375$. The delayed gap spans $[-2.7,37.3]$~m, so $q=(37.3-8)/40=0.7325$. Equation~\eqref{eq:utilities} gives 0.625 points for merging and 0.5325 for waiting. Merging wins by a small margin (Fig.~\ref{fig:example}).
+
+% The bars share a scale. Each dot marks the mean gap.
+\begin{minipage}{\linewidth}
+\centering
+\begin{tikzpicture}[x=1.40mm,y=1mm,font=\small]
+  \node[anchor=west,font=\small\bfseries] at (-28,25) {Bound};
+  \node[anchor=west,font=\small\bfseries] at (60,25) {Best action};
+  \node[text=rust] at (8,25) {8 m};
+  \node[text=ink] at (22,25) {Mean};
+  \draw[dashed,rust,thick] (8,-4) -- (8,22);
+  \draw[hairline] (22,-4) -- (22,22);
+  \foreach \y/\lo/\hi/\bound/\choice in {16/6/38/2/Merge,3/-10/54/4/Wait}{
+    \node[anchor=west] at (-28,\y) {$\pm\bound\,\acc$};
+    \draw[teal,line width=1.5pt] (\lo,\y) -- (\hi,\y);
+    \draw[teal,thick] (\lo,\y-1.3) -- (\lo,\y+1.3);
+    \draw[teal,thick] (\hi,\y-1.3) -- (\hi,\y+1.3);
+    \fill[ink] (22,\y) circle[radius=1mm];
+    \node[below left,inner sep=1pt,font=\footnotesize] at (\lo+0.7,\y-1.5) {$\lo$ m};
+    \node[below,font=\footnotesize] at (\hi,\y-0.6) {$\hi$ m};
+    \node[anchor=west,font=\small\bfseries] at (60,\y) {\choice};
+  }
+\end{tikzpicture}
+\captionof{figure}{Possible final gaps for an immediate merge on track 23. Doubling the acceleration bound leaves the mean at 22~m but lowers $p$ to 0.719. The expected scores become $-0.688$ for merging and $0.416$ for waiting.}
+\label{fig:example}
+\end{minipage}
+
+\section{Experimental design}
+We sampled 200 distinct tracks with initial gaps of 22--60~m and closing speeds of 3--11~m/s. We required $g>2v+8$ so the rear car remained behind at decision time even in the wider-bound experiment. Each track appeared at four ages (0, 0.5, 1 and 2~s), yielding 800 cases. We set $b=2\,\acc$ for the main study.
+
+GPT-4.1 mini and Gemini 2.5 Flash-Lite received the track, motion assumptions and payoffs. We compared four versions of the same information. Starting with the raw track, we added mean gaps for both timings (\emph{point}), then their ranges (\emph{interval}), then threshold probabilities. Each version retained earlier fields. We collected one structured action per case, prompt and model at temperature zero (6,400 actions). We integrated scores over $A$ exactly. Our prespecified comparison was the within-track difference in mean score between the interval and point prompts. We resampled whole tracks 10,000 times for 95\% percentile bootstrap intervals, keeping all four ages together.
+
+\section{Results}
+\begin{minipage}{\linewidth}
+\captionof{table}{Primary comparison with analytical references. Successes, violations and waits are per 100 initial decisions. A wait can also lead to a successful merge. Points are expected scores per decision.}
+\label{tab:main}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Agent & Forecast & Points & Successes & Violations & Waits \\
+\midrule
+GPT-4.1 mini & Point & 0.349 & 54.24 & 1.19 & 66.88 \\
+ & Interval & 0.467 & 62.46 & 1.77 & 34.50 \\
+Gemini 2.5 Flash-Lite & Point & $-0.338$ & 67.28 & 19.89 & 8.13 \\
+ & Interval & $-0.376$ & 67.90 & 20.69 & 10.38 \\
+\midrule
+Conservative rule & Worst case & 0.564 & 61.17 & 0.00 & 23.63 \\
+Expected-value rule & Full distribution & 0.582 & 61.88 & 0.20 & 13.38 \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+Adding ranges increased GPT-4.1 mini's score by 0.118 points (95\% interval $[0.091,0.145]$). It waited in 96 of 106 cases where waiting was strictly best, up from 89. In the 227 cases where a delayed merge could never succeed, waits fell from 120 to 29. Expected violations rose by 0.58 per 100 decisions, with an interval spanning zero ($[-0.04,1.24]$). Gemini's score fell by 0.039 points ($[-0.081,-0.001]$). It waited more often in both groups.
+
+\textbf{Prompt sensitivity.} With reworded instructions on 64 tracks, the effects were $+0.006$ for Gemini ($[-0.085,0.096]$) and $+0.050$ for GPT-4.1 mini ($[0.007,0.092]$). These intervals capture variation across tracks only. On 96 repeated interval prompts, GPT-4.1 mini changed 10 answers.
+
+\newpage
+\section{Interpreting the results}
+\textbf{Analytical baselines.} Both rules in Table~\ref{tab:main} outscored the models. The conservative rule merges only when the lowest possible gap reaches 8~m. Otherwise it waits if a later merge has a positive chance of success and keeps the lane if none remains. The expected-value rule chooses the highest score in Eq.~\eqref{eq:utilities}. It accepts some risk because the penalty is finite.
+
+\textbf{Can an agent act on a revised assumption?}
+We widened the acceleration bound to $4\,\acc$ and compared separate prompts before and after disclosing the change. The interval prompt also displayed the revised ranges. In 154 cases the uniquely best action changed. GPT-4.1 mini with intervals chose the new optimum in 105 cases after disclosure, but chose both the old and new optima in only 28. Track 23 illustrates the distinction. The model waited under both bounds, so it was correct only after the change. A correct final answer alone provides weak evidence of adaptation.
+
+\textbf{Do the gap ranges describe recorded motion?}
+We evaluated the gap forecasts separately on US-101 trajectories from the NGSIM dataset~\cite{fhwa}. For the first eligible lane change per vehicle, we identified the closest car behind it in the destination lane at the crossing. We predicted the gap at the crossing from data collected $3+t$ seconds earlier. On 308 earlier crossings, we fitted symmetric margins around the mean forecast using the 90th percentile of absolute errors, either pooled across ages or separately for each age. We tested the margins on 245 later crossings with no overlap in time.
+
+\begin{minipage}{\linewidth}
+\captionof{table}{Percentage of recorded gaps inside each range on the later US-101 sample. The pooled range was 16.1~m wide. The last column gives the full width of each age-specific range.}
+\label{tab:traffic}
+\centering\small
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}rrrr@{}}
+\toprule
+Observation age & Simulator & Pooled & Age-specific & Width by age \\
+\midrule
+0 s & 0.0\% & 99.2\% & 92.2\% & 11.1 m \\
+0.5 s & 61.6\% & 95.5\% & 91.8\% & 13.1 m \\
+1 s & 86.1\% & 92.2\% & 94.3\% & 16.9 m \\
+2 s & 98.8\% & 83.3\% & 92.2\% & 21.8 m \\
+\bottomrule
+\end{tabular*}
+\end{minipage}
+
+At zero age, the simulator predicts a single gap because it assumes constant speeds after the decision (Table~\ref{tab:traffic}). Even small speed changes or measurement errors can invalidate that prediction. Age-specific ranges covered 91.8--94.3\% of later gaps across ages. Both samples came from one road. We identified the rear car retrospectively. The language models never saw the recordings.
+
+\section{Discussion and conclusion}
+Displaying ranges helped GPT-4.1 mini spend fewer points on futile waits. A higher score need not imply fewer violations. For example, rescoring the same choices with free updates and a 20-point violation penalty reverses the interval advantage to $-0.034$ points. The illustrative 8~m cutoff measures final clearance and misses possible collisions during the merge.
+
+The simulation assumes that every update arrives on time. A follow-up could vary the probability $r$ that an update arrives on time, independently of the gap. If the agent must keep its lane when the update fails, waiting is worth $rq-0.2$. Varying $r$ while keeping the track fixed would test whether an agent stops requesting updates when they become unreliable.
+
+\begingroup\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+\bibitem{zhou} Z. Zhou et al.\ SafeDrive: Knowledge- and data-driven risk-sensitive decision-making for autonomous vehicles with large language models. \href{https://arxiv.org/abs/2412.13238}{arXiv:2412.13238}, 2024, p.~5.
+\bibitem{ma} K. Ma, H. Huang, I. Kim, and K. Jang. Rethinking world models for safety-critical embodied systems. \href{https://arxiv.org/abs/2609.03774}{arXiv:2609.03774}, 2026.
+\bibitem{fhwa} Federal Highway Administration. \emph{Next Generation Simulation (NGSIM) Vehicle Trajectories and Supporting Data}. 2016. \href{https://doi.org/10.21949/1504477}{doi:10.21949/1504477}.
+\end{thebibliography}
+\endgroup
+\end{document}
